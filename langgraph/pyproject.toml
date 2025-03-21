@@ -1,0 +1,35 @@
+[project]
+name = "firstlanggraph"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "zhongyy40",email = "zhongyy40@midea.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph (>=0.3.18,<0.4.0)",
+    "langsmith (>=0.3.18,<0.4.0)",
+    "langchain-openai (>=0.3.9,<0.4.0)",
+    "ipython (>=9.0.2,<10.0.0)",
+    "tavily-python (>=0.5.1,<0.6.0)",
+    "langchain-community (>=0.3.20,<0.4.0)",
+    "openai-agents (>=0.0.6,<0.0.7)",
+    "python-dotenv>=1.0.1",
+]
+
+[tool.poetry]
+packages = [{include = "firstlanggraph", from = "src"}]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.dependencies]
+python = ">=3.12,<3.13"
+
+[[tool.poetry.source]]
+name = "qinghua"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple/"
+priority = "primary"

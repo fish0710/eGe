@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "agent": "./src/firstlanggraph/agent.py:graph"
+  },
+  "env": ".env"
+}

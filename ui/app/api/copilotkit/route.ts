@@ -1,0 +1,71 @@
+import {
+    CopilotRuntime,
+    copilotRuntimeNextJSAppRouterEndpoint,
+    OpenAIAdapter,
+    langGraphPlatformEndpoint,
+    ExperimentalEmptyAdapter
+  } from '@copilotkit/runtime';
+  import OpenAI from 'openai';
+  import { NextRequest } from 'next/server';
+   
+  const openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+    baseURL: process.env.OPENAI_API_BASE,
+    fetch: (url, init) => {
+      if (!init?.body) {
+        return fetch(url, init);
+      }
+      const body = JSON.parse(init?.body?.toString() || '{}')
+      body?.messages?.forEach((message: any) => {
+        if (message?.role === 'developer') {
+            message.role = 'system';
+        }
+      });
+       // 将修改后的body转换为字符串
+       const modifiedBody = JSON.stringify(body);
+      
+       const newInit = {
+        ...init,
+        body: modifiedBody,
+        headers: new Headers(init.headers) // 创建新的 Headers 对象
+      };
+      
+      // 设置正确的 Content-Length
+      newInit.headers.set('Content-Length', Buffer.byteLength(modifiedBody).toString());
+      return fetch(url, newInit);
+    },
+  });
+  const serviceAdapter = new OpenAIAdapter({
+    openai,
+    model: 'qwen-plus',
+  });
+  // const serviceAdapter = new ExperimentalEmptyAdapter();
+  const runtime = new CopilotRuntime({
+    remoteEndpoints:[
+        // {
+        //     // url:'http://localhost:8000'
+        // }
+        langGraphPlatformEndpoint({
+            deploymentUrl: "http://localhost:8000",
+            langsmithApiKey: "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",
+            agents: [ // List any agents available under "graphs" list in your langgraph.json file; give each a description explaining when it should be called.
+              {
+                name: 'agent', 
+                description: 'A helpful LLM agent.',
+                assistantId: 'agent' // optional, but recommended!
+              }
+            ]
+          }),
+      
+    ]
+  });
+   
+  export const POST = async (req: NextRequest) => {
+    const { handleRequest } = copilotRuntimeNextJSAppRouterEndpoint({
+      runtime,
+      serviceAdapter,
+      endpoint: '/api/copilotkit',
+    });
+   
+    return handleRequest(req);
+  };
