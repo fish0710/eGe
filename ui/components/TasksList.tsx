@@ -1,9 +1,9 @@
 "use client";
 
-import { AddTodo } from "@/components/AddTodo";
-import { Task } from "@/components/Task";
-import { useTasks } from "@/lib/hooks/use-tasks";
-import { TaskStatus } from "@/lib/tasks.types";
+import { AddTodo } from "../components/AddTodo";
+import { Task } from "../components/Task";
+import { useTasks } from "../lib/hooks/use-tasks";
+import { TaskStatus } from "../lib/tasks.types";
 import { AnimatePresence } from "framer-motion";
 
 export function TasksList() {

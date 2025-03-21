@@ -52,7 +52,31 @@ import {
               {
                 name: 'agent', 
                 description: 'A helpful LLM agent.',
-                assistantId: 'agent' // optional, but recommended!
+                assistantId: 'agent', // optional, but recommended!
+                // @ts-ignore - 我们需要扩展LangGraphPlatformAgent类型以支持此字段
+                getInputFromInitialAssessment: (initialAssessment: any) => {
+                  // 提取MCP配置数据
+                  let mcpConfig = {};
+                  
+                  try {
+                    // 查找包含MCP配置的对话上下文
+                    const mcpConfigContext = initialAssessment.context.find(
+                      (ctx: any) => ctx.description === "The MCP server configurations"
+                    );
+                    
+                    if (mcpConfigContext && mcpConfigContext.value) {
+                      mcpConfig = JSON.parse(mcpConfigContext.value);
+                    }
+                  } catch (error) {
+                    console.error("解析MCP配置出错:", error);
+                  }
+                  
+                  // 返回包含用户消息和MCP配置的输入
+                  return {
+                    messages: initialAssessment.messages,
+                    mcp_config: mcpConfig
+                  };
+                }
               }
             ]
           }),
