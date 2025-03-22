@@ -318,15 +318,9 @@ def ensure_event_loop():
 # 初始化事件循环
 ensure_event_loop()
 
-@tool
-def human_assistance(query: str) -> str:
-    """Request assistance from a human."""
-    human_response = interrupt({"query": query})
-    return human_response["data"]
-
 
 toolSearch = TavilySearchResults(max_results=2, tavily_api_key=os.getenv("TAVILY_API_KEY"))
-tools = [toolSearch, human_assistance]
+tools = [toolSearch]
 
 
 class State(TypedDict):
@@ -336,73 +330,6 @@ class State(TypedDict):
     messages: Annotated[list, add_messages]
     # MCP配置，可选
     mcp_config: Optional[Dict[str, Dict[str, Any]]]
-
-# async def chatbot(state: State):
-#     model = ChatOpenAI(
-#     model=os.getenv("MODEL", "qwen-plus"),
-#     openai_api_base=os.getenv("OPENAI_API_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
-#     openai_api_key=os.getenv("OPENAI_API_KEY"),
-#     timeout=60,
-#     max_retries=3
-#     )
-
-#     # 获取MCP工具（如果有）
-#     all_tools = tools.copy()
-    
-#     # 如果存在MCP配置，则连接并获取MCP工具
-#     if state.get("mcp_config"):
-#         async with MultiServerMCPClient(state.get("mcp_config")) as mcp_client:
-#         # Get the tools
-#             mcp_tools = mcp_client.get_tools()
-#         # try:
-#         #     mcp_config = state.get("mcp_config", {})
-#         #     print("===== MCP配置信息 =====")
-#         #     print(f"配置数据: {json.dumps(mcp_config, ensure_ascii=False, indent=2)}")
-            
-#         #     # 使用MCPClientManager设置MCP客户端
-#         #     await mcp_manager.setup_clients(mcp_config)
-            
-#         #     # 获取MCP工具
-#         #     mcp_tools = mcp_manager.get_tools()
-#         #     if mcp_tools:
-#         #         print(f"===== 添加 {len(mcp_tools)} 个MCP工具到模型 =====")
-#         #         for i, tool in enumerate(mcp_tools):
-#         #             print(f"  {i+1}. {tool.name}: {tool.description}")
-                
-#         #         # 添加工具到模型
-#         #         all_tools.extend(mcp_tools)
-#         #         print(f"模型现在共有 {len(all_tools)} 个工具")
-#         #     else:
-#         #         print("警告: 未找到任何可用的MCP工具，模型将只使用内置工具")
-#         # except Exception as e:
-#             # 如果连接失败，记录错误并继续使用内置工具
-#             # print(f"===== MCP工具加载错误 =====")
-#             # print(f"错误信息: {str(e)}")
-#             # import traceback
-#             # print(traceback.format_exc())
-#             # print("将仅使用内置工具继续")
-    
-#     # 使用所有工具创建模型
-#     try:
-#         print('mymcp_tools', mcp_tools)
-#         model_with_tools = model.bind_tools(tools=all_tools)
-#         print("===== 模型工具绑定成功 =====")
-#         return {"messages": [model_with_tools.invoke(state["messages"])]}
-#     except Exception as e:
-#         print(f"===== 模型工具绑定或调用失败 =====")
-#         print(f"错误信息: {str(e)}")
-#         import traceback
-#         print(traceback.format_exc())
-        
-#         # 降级策略：仅使用内置工具
-#         print("降级策略：仅使用内置工具")
-#         try:
-#             model_with_builtin_tools = model.bind_tools(tools)
-#             return {"messages": [model_with_builtin_tools.invoke(state["messages"])]}
-#         except Exception as e2:
-#             print(f"降级尝试也失败: {str(e2)}")
-#             # 最后的后备方案：使用无工具模型
-#             return {"messages": [model.invoke(state["messages"])]}
 
 
 async def chatbot(state: State):
@@ -436,115 +363,12 @@ async def chatbot(state: State):
             goto=END,
             update={"messages": updated_messages},
         )
-    # 如果存在MCP配置，则连接并获取MCP工具
-    # if state.get("mcp_config"):
-    #     async with MultiServerMCPClient(state.get("mcp_config")) as mcp_client:
-        # Get the tools
-        # try:
-        #     mcp_config = state.get("mcp_config", {})
-        #     print("===== MCP配置信息 =====")
-        #     print(f"配置数据: {json.dumps(mcp_config, ensure_ascii=False, indent=2)}")
-            
-        #     # 使用MCPClientManager设置MCP客户端
-        #     await mcp_manager.setup_clients(mcp_config)
-            
-        #     # 获取MCP工具
-        #     mcp_tools = mcp_manager.get_tools()
-        #     if mcp_tools:
-        #         print(f"===== 添加 {len(mcp_tools)} 个MCP工具到模型 =====")
-        #         for i, tool in enumerate(mcp_tools):
-        #             print(f"  {i+1}. {tool.name}: {tool.description}")
-                
-        #         # 添加工具到模型
-        #         all_tools.extend(mcp_tools)
-        #         print(f"模型现在共有 {len(all_tools)} 个工具")
-        #     else:
-        #         print("警告: 未找到任何可用的MCP工具，模型将只使用内置工具")
-        # except Exception as e:
-            # 如果连接失败，记录错误并继续使用内置工具
-            # print(f"===== MCP工具加载错误 =====")
-            # print(f"错误信息: {str(e)}")
-            # import traceback
-            # print(traceback.format_exc())
-            # print("将仅使用内置工具继续")
-    
-    # 使用所有工具创建模型
-    # try:
-    #     print('mymcp_tools', mcp_tools)
-    #     model_with_tools = model.bind_tools(tools=all_tools)
-    #     print("===== 模型工具绑定成功 =====")
-    #     return {"messages": [model_with_tools.invoke(state["messages"])]}
-    # except Exception as e:
-    #     print(f"===== 模型工具绑定或调用失败 =====")
-    #     print(f"错误信息: {str(e)}")
-    #     import traceback
-    #     print(traceback.format_exc())
-        
-    #     # 降级策略：仅使用内置工具
-    #     print("降级策略：仅使用内置工具")
-    #     try:
-    #         model_with_builtin_tools = model.bind_tools(tools)
-    #         return {"messages": [model_with_builtin_tools.invoke(state["messages"])]}
-    #     except Exception as e2:
-    #         print(f"降级尝试也失败: {str(e2)}")
-    #         # 最后的后备方案：使用无工具模型
-    #         return {"messages": [model.invoke(state["messages"])]}
 
 
 
 graph_builder = StateGraph(State)
 graph_builder.add_node("chatbot", chatbot)
 
-# 创建工具节点 - 需要确保能处理动态添加的MCP工具
-# def get_dynamic_tools():
-#     """获取当前所有可用工具，包括基础工具和MCP工具"""
-#     all_tools = tools.copy()
-#     mcp_tools = mcp_manager.get_tools()
-#     if mcp_tools:
-#         all_tools.extend(mcp_tools)
-#     return all_tools
-
-# # 动态工具节点 - 每次执行时获取最新工具列表
-# class DynamicToolNode(ToolNode):
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-        
-#     async def invoke(self, state, config):
-#         # 在执行工具前更新工具列表
-#         updated_tools = get_dynamic_tools()
-#         self.tools = updated_tools
-#         return await super().invoke(state, config)
-
-# 创建动态工具节点
-# dynamic_tool_node = DynamicToolNode(tools=get_dynamic_tools())
-# graph_builder.add_node("tools", dynamic_tool_node)
-
-# graph_builder.add_conditional_edges(
-#     "chatbot",
-#     tools_condition,
-# )
-# graph_builder.add_edge("tools", "chatbot")
 graph_builder.set_entry_point("chatbot")
 memory = MemorySaver()
 graph = graph_builder.compile(checkpointer=memory)
-
-# def stream_graph_updates(user_input: str):
-#     for event in graph.stream({"messages": [{"role": "user", "content": user_input}]}, config):
-#         for value in event.values():
-#             print("Assistant:", value["messages"][-1].content)
-
-
-# while True:
-#     try:
-#         user_input = input("User: ")
-#         if user_input.lower() in ["quit", "exit", "q"]:
-#             print("Goodbye!")
-#             break
-
-#         stream_graph_updates(user_input)
-#     except:
-#         # fallback if input() is not available
-#         user_input = "What do you know about LangGraph?"
-#         print("User: " + user_input)
-#         stream_graph_updates(user_input)
-#         break

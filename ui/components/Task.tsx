@@ -16,26 +16,27 @@ export function Task({ task: { id, title, status } }: { task: Task }) {
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="flex items-center gap-4 p-2 rounded-md bg-muted"
+      className="flex items-center gap-4 p-3 rounded-lg bg-secondary border border-border"
     >
       <Checkbox
         id={`task_${id}`}
         onClick={() => setTaskStatus(id, status === TaskStatus.done ? TaskStatus.todo : TaskStatus.done)}
         checked={status === TaskStatus.done}
+        className="border-primary h-5 w-5"
       />
-      <div className="text-sm text-neutral-500 font-medium">TASK-{id}</div>
+      <div className="text-sm text-primary font-medium">任务-{id}</div>
       <Label
         htmlFor={`task_${id}`}
         className={cn(
-          "flex-1 text-sm text-muted-foreground",
-          status === TaskStatus.done && "line-through"
+          "flex-1 text-sm text-foreground",
+          status === TaskStatus.done && "line-through text-muted-foreground"
         )}
       >
         {title}
       </Label>
-      <Button variant="ghost" size="sm" onClick={() => deleteTask(id)}>
+      <Button variant="ghost" size="sm" onClick={() => deleteTask(id)} className="text-muted-foreground hover:text-destructive">
         <TrashIcon className="w-4 h-4" />
-        <span className="sr-only">Delete</span>
+        <span className="sr-only">删除</span>
       </Button>
     </motion.div>
   );

@@ -9,9 +9,10 @@ import { AnimatePresence } from "framer-motion";
 export function TasksList() {
   const { tasks } = useTasks();
   return (
-    <main className="flex min-h-screen flex-col items-center justify-between p-8 md:p-24">
-      <div className="flex flex-col gap-4 min-w-full md:min-w-[500px]">
-        <h1 className="text-2xl font-bold">✍️ My Todos</h1>
+    <div className="info-card w-full">
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-bold">✍️ 我的待办事项</h1>
+        <p className="text-muted-foreground mb-4">在这里管理您的任务和待办事项。</p>
         <AddTodo />
 
         <AnimatePresence>
@@ -27,6 +28,6 @@ export function TasksList() {
             ))}
         </AnimatePresence>
       </div>
-    </main>
+    </div>
   );
 }
