@@ -1,6 +1,6 @@
 import os
 import json
-from typing import Annotated, Dict, Any, Optional, List, Union
+from typing import Annotated, Dict, Any, Literal, Optional, List, Union
 import threading
 
 from typing_extensions import TypedDict
@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 import asyncio
 from contextlib import AsyncExitStack
 from langgraph.prebuilt import create_react_agent
+from copilotkit import CopilotKitState
 
 
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -323,26 +324,25 @@ toolSearch = TavilySearchResults(max_results=2, tavily_api_key=os.getenv("TAVILY
 tools = [toolSearch]
 
 
-class State(TypedDict):
+class State(CopilotKitState):
     # Messages have the type "list". The `add_messages` function
     # in the annotation defines how this state key should be updated
     # (in this case, it appends messages to the list, rather than overwriting them)
-    messages: Annotated[list, add_messages]
+    # messages: Annotated[list, add_messages]
     # MCP配置，可选
     mcp_config: Optional[Dict[str, Dict[str, Any]]]
 
 
-async def chatbot(state: State):
+async def chatbot(state: State) -> Command[Literal["__end__"]]:
     model = ChatOpenAI(
-    model=os.getenv("MODEL", "qwen-plus"),
-    openai_api_base=os.getenv("OPENAI_API_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
-    openai_api_key=os.getenv("OPENAI_API_KEY"),
-    timeout=60,
-    max_retries=3
+        model=os.getenv("MODEL", "qwen-plus"),
+        openai_api_base=os.getenv("OPENAI_API_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        openai_api_key=os.getenv("OPENAI_API_KEY"),
+        timeout=60,
+        max_retries=3
     )
 
     # 获取MCP工具（如果有）
-    all_tools = tools.copy()
     mcp_config = state.get("mcp_config")
     async with MultiServerMCPClient(mcp_config) as mcp_client:
 

@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TasksList } from "../components/TasksList";
 import { TasksProvider } from "../lib/hooks/use-tasks";
 import { MCPConfigDialog } from "../components/MCPConfigDialog";
 import { CopilotChat } from "@copilotkit/react-ui"; 
 import "@copilotkit/react-ui/styles.css"; 
-import { Settings, ListChecks, MessageSquare, Info, BookOpen, LayoutDashboard } from "lucide-react";
+import { Settings, ListChecks, Info, BookOpen, LayoutDashboard } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { useCopilotAction } from "@copilotkit/react-core";
+import { createRoot } from 'react-dom/client';
+import { ToolCallWidget } from "../components/ToolCallWidget";
+import { CopilotActionHandler } from "../components/CopilotActionHandler";
 
 export default function Home() {
   const [mcpDialogOpen, setMcpDialogOpen] = useState(false);
@@ -31,8 +34,107 @@ export default function Home() {
     }
   });
   
+  // 在DOM挂载后，自定义聊天组件样式
+  useEffect(() => {
+    // 创建监听DOM变化的观察者
+    const observer = new MutationObserver((mutations) => {
+      // 添加自定义样式和工具调用显示
+      customizeChatUI();
+    });
+    
+    // 首次调用
+    customizeChatUI();
+    
+    // 开始观察body元素的变化，包括子树
+    observer.observe(document.body, { childList: true, subtree: true });
+    
+    // 清理函数
+    return () => observer.disconnect();
+  }, []);
+  
+  // 自定义聊天UI
+  const customizeChatUI = () => {
+    // 查找AI消息元素
+    const aiMessages = document.querySelectorAll('.copilotkit-chat-message-ai');
+    
+    aiMessages.forEach(message => {
+      // 如果已经处理过，则跳过
+      if (message.getAttribute('data-processed')) return;
+      
+      // 尝试找到消息上的数据
+      const messageEl = message.querySelector('.copilotkit-chat-message-bubble');
+      if (!messageEl) return;
+      
+      try {
+        // 尝试检查是否有工具调用数据
+        const toolCallsAttr = messageEl.getAttribute('data-tool-calls');
+        const serviceType = messageEl.getAttribute('data-service-type') || 'serviceAdapter';
+        const agentName = messageEl.getAttribute('data-agent-name');
+        
+        // 创建服务提示元素
+        const serviceInfo = document.createElement('div');
+        serviceInfo.className = 'text-xs text-muted-foreground mb-1 px-2';
+        
+        if (serviceType === 'serviceAdapter') {
+          serviceInfo.textContent = '💬 使用 serviceAdapter (qwen-plus)';
+        } else if (agentName) {
+          serviceInfo.textContent = `🤖 使用 agent: ${agentName}`;
+        } else {
+          serviceInfo.textContent = '💬 AI回复';
+        }
+        
+        // 插入到消息之前
+        message.parentNode?.insertBefore(serviceInfo, message);
+        
+        // 如果有工具调用，添加工具调用组件
+        if (toolCallsAttr) {
+          try {
+            const toolCalls = JSON.parse(toolCallsAttr);
+            if (Array.isArray(toolCalls) && toolCalls.length > 0) {
+              // 创建工具调用容器
+              const toolCallsContainer = document.createElement('div');
+              toolCallsContainer.className = 'mb-2';
+              
+              // 为每个工具调用创建组件
+              toolCalls.forEach((toolCall, index) => {
+                const toolCallRoot = document.createElement('div');
+                toolCallsContainer.appendChild(toolCallRoot);
+                
+                // 获取工具调用状态
+                const status = toolCall.status || (toolCall.result ? 'success' : 'running');
+                
+                // 使用React渲染工具调用组件
+                const root = createRoot(toolCallRoot);
+                root.render(
+                  <ToolCallWidget 
+                    name={toolCall.name} 
+                    args={toolCall.arguments || {}} 
+                    result={toolCall.result} 
+                    status={status}
+                  />
+                );
+              });
+              
+              // 插入到消息之前
+              message.parentNode?.insertBefore(toolCallsContainer, message);
+            }
+          } catch (error) {
+            console.error('解析工具调用数据失败:', error);
+          }
+        }
+        
+        // 标记为已处理
+        message.setAttribute('data-processed', 'true');
+      } catch (error) {
+        console.error('处理消息元数据失败:', error);
+      }
+    });
+  };
+  
   return (
     <div className="flex flex-col h-screen overflow-hidden">
+      <CopilotActionHandler />
+      
       <div className="flex items-center justify-between p-4 border-b bg-white">
         <h1 className="text-xl font-bold text-primary">AI智能助手</h1>
         <Button variant="ghost" size="icon" onClick={() => setMcpDialogOpen(true)}>

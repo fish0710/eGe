@@ -125,3 +125,32 @@
   @apply bg-secondary text-foreground rounded-2xl rounded-bl-sm !important;
 }
 
+/* 工具调用组件样式 */
+.tool-call-widget {
+  @apply mb-3 border border-border rounded-lg overflow-hidden shadow-sm;
+}
+
+.tool-call-header {
+  @apply flex items-center justify-between p-3 bg-muted/20 cursor-pointer hover:bg-muted/30;
+}
+
+.tool-call-body {
+  @apply p-3 border-t border-border;
+}
+
+.tool-call-status-running {
+  @apply text-yellow-600 bg-yellow-50;
+}
+
+.tool-call-status-success {
+  @apply text-green-600 bg-green-50;
+}
+
+.tool-call-status-error {
+  @apply text-red-600 bg-red-50;
+}
+
+.tool-call-status-pending {
+  @apply text-blue-600 bg-blue-50;
+}
+
