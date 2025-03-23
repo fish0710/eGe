@@ -3,3 +3,5 @@
 .env copy
 
 .langgraph_api
+
+src/firstlanggraph/__pycache__
