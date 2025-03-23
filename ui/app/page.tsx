@@ -10,6 +10,7 @@ import { Settings, ListChecks, Info, BookOpen, LayoutDashboard } from "lucide-re
 import { Button } from "../components/ui/button";
 import { useCopilotAction } from "@copilotkit/react-core";
 import { CopilotActionHandler } from "../components/CopilotActionHandler";
+import { ToolCallDisplay } from "@/components/ToolCallDisplay";
 
 export default function Home() {
   const [mcpDialogOpen, setMcpDialogOpen] = useState(false);
@@ -26,10 +27,23 @@ export default function Home() {
         description: "要显示的区域ID: welcome, about, features, todo",
       }
     ],
-    handler: ({ section }) => {
-      setActiveSection(section);
-      return `已切换到${section}区域`;
-    }
+    // handler: ({ section }) => {
+    //   setActiveSection(section);
+    //   return `已切换到${section}区域`;
+    // }
+    render: ({ name, args, status, result }: any) => {
+      setActiveSection(args.section);
+      return (
+        <ToolCallDisplay
+          toolCall={{
+            name,
+            arguments: args,
+            status: status || "running",
+            result
+          }}
+        />
+      );
+    },
   });
   
   return (

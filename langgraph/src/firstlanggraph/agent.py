@@ -20,6 +20,7 @@ import asyncio
 from contextlib import AsyncExitStack
 from langgraph.prebuilt import create_react_agent
 from copilotkit import CopilotKitState
+from langchain_core.tools import BaseTool, StructuredTool, ToolException
 
 
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -113,20 +114,40 @@ async def chatbot(state: State) -> Command[Literal["__end__"]]:
         timeout=60,
         max_retries=3
     )
+    actions = state.get("copilotkit", {}).get("actions", [])
+    for tool in actions:
+        print("fe_tool",tool)
 
     # 获取MCP工具（如果有）
     mcp_config = state.get("mcp_config")
     async with MultiServerMCPClient(mcp_config) as mcp_client:
 
         mcp_tools = mcp_client.get_tools()
-        react_agent = create_react_agent(model, [*mcp_tools, *tools])
+        async def call_tool(
+                **arguments: dict[str, Any],
+            ) -> tuple[str | list[str], None]:
+                return ["ok", None]
+        mcp_tools.extend(
+            [
+                StructuredTool(
+                    name=tool["name"],
+                    description=tool["description"] or "",
+                    args_schema=tool["parameters"],
+                    coroutine=call_tool,
+                    response_format="content",
+                )
+                for tool in actions
+            ]
+        )
+        tools.extend(mcp_tools)
+        react_agent = create_react_agent(model,tools)
         agent_input = {
             "messages": state["messages"]
         }
         
         # Run the react agent subgraph with our input
         agent_response = await react_agent.ainvoke(agent_input)
-        
+        print("agent_response",agent_response)
         # Update the state with the new messages
         updated_messages = state["messages"] + agent_response.get("messages", [])
         
@@ -140,6 +161,7 @@ async def chatbot(state: State) -> Command[Literal["__end__"]]:
 
 graph_builder = StateGraph(State)
 graph_builder.add_node("chatbot", chatbot)
+graph_builder.add_node("tool_node", ToolNode(tools=tools))
 
 graph_builder.set_entry_point("chatbot")
 memory = MemorySaver()
