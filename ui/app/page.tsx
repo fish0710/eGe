@@ -8,13 +8,45 @@ import { CopilotChat } from "@copilotkit/react-ui";
 import "@copilotkit/react-ui/styles.css"; 
 import { Settings, ListChecks, Info, BookOpen, LayoutDashboard } from "lucide-react";
 import { Button } from "../components/ui/button";
-import { useCopilotAction } from "@copilotkit/react-core";
+import { useCopilotAction, useCopilotContext } from "@copilotkit/react-core";
 import { CopilotActionHandler } from "../components/CopilotActionHandler";
-import { ToolCallDisplay } from "@/components/ToolCallDisplay";
+import { ToolCallDisplay } from "../components/ToolCallDisplay";
+import { WorkflowStatus, WorkflowState, AgentType } from "../components/WorkflowStatus";
+import { WorkflowStatusHandler } from "../components/WorkflowStatusHandler";
 
 export default function Home() {
   const [mcpDialogOpen, setMcpDialogOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("welcome");
+  const [workflowState, setWorkflowState] = useState<WorkflowState>({
+    currentAgent: undefined,
+    taskStatus: { status: '' },
+    taskPlan: []
+  });
+  
+  const context = useCopilotContext();
+  
+  // 当工作流状态改变时，更新上下文
+  useEffect(() => {
+    // 简单更新一个状态文本
+    const statusText = `当前工作流状态: 
+    - 活跃智能体: ${workflowState.currentAgent || '无'}
+    - 任务状态: ${workflowState.taskStatus?.status || '无'}
+    - 分配给: ${workflowState.taskStatus?.assigned_to || '无'}`;
+    
+    // 添加到上下文
+    if (context) {
+      try {
+        context.addContext(statusText);
+      } catch (error) {
+        console.error("无法更新Copilot上下文:", error);
+      }
+    }
+  }, [workflowState, context]);
+  
+  // 处理状态更新
+  const handleWorkflowStatusUpdate = (newStatus: WorkflowState) => {
+    setWorkflowState(newStatus);
+  };
   
   // 使用copilot钩子共享数据和操作
   useCopilotAction({
@@ -27,12 +59,67 @@ export default function Home() {
         description: "要显示的区域ID: welcome, about, features, todo",
       }
     ],
-    // handler: ({ section }) => {
-    //   setActiveSection(section);
-    //   return `已切换到${section}区域`;
-    // }
     render: ({ name, args, status, result }: any) => {
       setActiveSection(args.section);
+      return (
+        <ToolCallDisplay
+          toolCall={{
+            name,
+            arguments: args,
+            status: status || "running",
+            result
+          }}
+        />
+      );
+    },
+  });
+  
+  // 添加更新工作流状态的操作
+  useCopilotAction({
+    name: "updateWorkflowState",
+    description: "更新多智能体工作流的状态",
+    parameters: [
+      {
+        name: "currentAgent",
+        type: "string",
+        description: "当前活跃的智能体: coordinator, planner, supervisor, researcher, coder",
+      },
+      {
+        name: "status",
+        type: "string",
+        description: "当前任务状态",
+      },
+      {
+        name: "assignedTo",
+        type: "string",
+        description: "任务分配给的智能体",
+      },
+      {
+        name: "taskPlan",
+        type: "string",
+        description: "任务执行计划JSON字符串",
+      }
+    ],
+    render: ({ name, args, status, result }: any) => {
+      // 更新工作流状态
+      let taskPlan = [];
+      try {
+        if (args.taskPlan) {
+          taskPlan = JSON.parse(args.taskPlan);
+        }
+      } catch (e) {
+        console.error("无法解析任务计划JSON:", e);
+      }
+      
+      setWorkflowState({
+        currentAgent: args.currentAgent as AgentType,
+        taskStatus: {
+          status: args.status,
+          assigned_to: args.assignedTo
+        },
+        taskPlan: taskPlan
+      });
+      
       return (
         <ToolCallDisplay
           toolCall={{
@@ -49,6 +136,7 @@ export default function Home() {
   return (
     <div className="flex flex-col h-screen overflow-hidden">
       <CopilotActionHandler />
+      <WorkflowStatusHandler onStatusUpdate={handleWorkflowStatusUpdate} />
       
       <div className="flex items-center justify-between p-4 border-b bg-white">
         <h1 className="text-xl font-bold text-primary">AI智能助手</h1>
@@ -103,6 +191,7 @@ export default function Home() {
                 <p className="text-muted-foreground mb-4">基于先进的人工智能技术，为您提供智能、即时的交互体验</p>
                 
                 {/* AI状态显示 */}
+                <WorkflowStatus workflowState={workflowState} />
               </div>
             )}
             
@@ -140,8 +229,8 @@ export default function Home() {
                     <p className="text-sm text-muted-foreground">根据您的兴趣和需求，推荐相关内容和服务</p>
                   </div>
                   <div className="p-4 bg-secondary rounded-lg">
-                    <h3 className="font-medium mb-2">实时翻译</h3>
-                    <p className="text-sm text-muted-foreground">支持多语言即时翻译，打破语言障碍</p>
+                    <h3 className="font-medium mb-2">多智能体协作</h3>
+                    <p className="text-sm text-muted-foreground">协调员、规划员、主管、研究员和程序员协同工作</p>
                   </div>
                   <div className="p-4 bg-secondary rounded-lg">
                     <h3 className="font-medium mb-2">内容创作</h3>
@@ -176,10 +265,21 @@ export default function Home() {
               </div>
             </div>
             <CopilotChat
-              instructions={`你是智能对话助手，请根据用户的问题给出最合适的回答。你还可以帮助用户切换页面区域，比如'请显示待办事项列表'。当前显示的页面区域是: ${activeSection}`}
+              instructions={`你是智能对话助手，由多个专业智能体组成：
+1. 协调员(Coordinator)：处理初始交互并路由任务
+2. 规划员(Planner)：分析任务并制定执行策略
+3. 主管(Supervisor)：监督其他智能体的执行，分配任务
+4. 研究员(Researcher)：通过网络搜索收集信息
+5. 程序员(Coder)：负责代码生成和修改
+
+当用户发送消息时，你应该跟踪并显示当前工作流状态，包括哪个智能体正在工作以及任务进度。
+当前显示的页面区域是: ${activeSection}
+当前工作流状态：${JSON.stringify(workflowState)}
+
+如果系统返回新的工作流状态，请使用updateWorkflowState工具更新UI显示。`}
               labels={{
                 title: "",
-                initial: "您好！我是您的AI助手，有什么我可以帮助您的吗？",
+                initial: "您好！我是您的AI助手，由多个专业智能体协作。请问有什么我可以帮助您的？",
                 placeholder: "输入您的问题...",
               }}
               className="flex-1 rounded-none border-none overflow-y-auto"
