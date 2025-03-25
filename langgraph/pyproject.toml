@@ -8,7 +8,7 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "langgraph (>=0.3.18,<0.4.0)",
+    "langgraph>=0.3.18,<0.4.0",
     "langsmith (>=0.3.18,<0.4.0)",
     "langchain-openai (>=0.3.9,<0.4.0)",
     "ipython (>=9.0.2,<10.0.0)",
@@ -18,6 +18,8 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "mcp>=0.1.1",
     "copilotkit>=0.0.1",
+    "langgraph-cli[inmem]>=0.1.79",
+    "langchain-mcp-adapters>=0.0.5",
 ]
 
 [tool.poetry]
@@ -35,3 +37,7 @@ python = ">=3.12,<3.13"
 name = "qinghua"
 url = "https://pypi.tuna.tsinghua.edu.cn/simple/"
 priority = "primary"
+
+[[tool.uv.index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
