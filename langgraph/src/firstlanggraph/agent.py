@@ -22,8 +22,8 @@ from langgraph.prebuilt import create_react_agent
 from copilotkit import CopilotKitState
 from langchain_core.tools import BaseTool, StructuredTool, ToolException
 
-
 from langchain_mcp_adapters.client import MultiServerMCPClient
+from firstlanggraph.agent.chatbot import chatbot, tools
 
 
 # 尝试导入MCP库，如果没有安装则给出提示
