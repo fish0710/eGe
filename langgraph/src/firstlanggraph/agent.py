@@ -16,23 +16,6 @@ from firstlanggraph.agent.chatbot import chatbot
 # 加载.env文件中的环境变量
 load_dotenv()
 
-# 确保有可用的事件循环
-def ensure_event_loop():
-    try:
-        loop = asyncio.get_event_loop()
-        if loop.is_closed():
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-        return loop
-    except RuntimeError:  # 当前线程没有事件循环
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        return loop
-
-# 初始化事件循环
-ensure_event_loop()
-
-
 toolSearch = TavilySearchResults(max_results=2, tavily_api_key=os.getenv("TAVILY_API_KEY"))
 tools = [toolSearch]
 
