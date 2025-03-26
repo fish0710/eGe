@@ -5,3 +5,6 @@
 .langgraph_api
 
 src/firstlanggraph/__pycache__
+
+*/**/__pycache__
+
