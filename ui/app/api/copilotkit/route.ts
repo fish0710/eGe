@@ -9,7 +9,7 @@ import {
    
   const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
-    baseURL: process.env.OPENAI_API_BASE,
+    baseURL: process.env.OPENAI_BASE_URL,
     fetch: (url, init) => {
       if (!init?.body) {
         return fetch(url, init);
@@ -38,7 +38,7 @@ import {
   // 创建标准适配器
   const serviceAdapter = new OpenAIAdapter({
     openai,
-    model: 'qwen-plus',
+    model: process.env.MODEL,
   });
 
   const runtime = new CopilotRuntime({
@@ -51,31 +51,6 @@ import {
                 name: 'agent', 
                 description: 'A helpful LLM agent.',
                 assistantId: 'agent', // optional, but recommended!
-                // 无用代码，暂时注释掉，通过useCoAgent已经获取了mcp_config
-                // @ts-ignore - 我们需要扩展LangGraphPlatformAgent类型以支持此字段
-                // getInputFromInitialAssessment: (initialAssessment: any) => {
-                //   // 提取MCP配置数据
-                //   let mcpConfig = {};
-                  
-                //   try {
-                //     // 查找包含MCP配置的对话上下文
-                //     const mcpConfigContext = initialAssessment.context.find(
-                //       (ctx: any) => ctx.description === "The MCP server configurations"
-                //     );
-                    
-                //     if (mcpConfigContext && mcpConfigContext.value) {
-                //       mcpConfig = JSON.parse(mcpConfigContext.value);
-                //     }
-                //   } catch (error) {
-                //     console.error("解析MCP配置出错:", error);
-                //   }
-                  
-                //   // 返回包含用户消息和MCP配置的输入
-                //   return {
-                //     messages: initialAssessment.messages,
-                //     mcp_config: mcpConfig
-                //   };
-                // }
               }
             ]
           }),
